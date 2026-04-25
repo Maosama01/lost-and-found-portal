@@ -1,0 +1,336 @@
+==============================================================
+Lost & Found Portal - UML Class Diagram (Text-Based)
+==============================================================
+
+╔══════════════════════════════════════════════════════════════╗
+║                    INTERFACES LAYER                         ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  <<interface>>          <<interface>>      <<interface>>    ║
+║  Identifiable           Matchable<T,S>     Notifiable       ║
+║  ─────────────          ──────────────     ──────────────   ║
+║  +getId():int           @FunctionalInterface +onMatchFound()║
+║                         +calculateSim():S  +onMsgReceived() ║
+║                         +isValidMatch():bool                 ║
+║                                                              ║
+║  <<interface>>          <<interface>>      <<interface>>    ║
+║  Searchable<T>          Exportable         MatchingListener ║
+║  ─────────────          ──────────────     ──────────────   ║
+║  +search():List<T>      +exportCSV():void  +onMatchGen()    ║
+║  +filterByCat():List<T> +exportPDF():void  +onMatchComplete ║
+║  +sortBy():List<T>                                           ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║                    ENUMS LAYER                              ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  <<enum>>         <<enum>>         <<enum>>                 ║
+║  UserType         PostType         PostStatus               ║
+║  ──────────       ──────────       ──────────               ║
+║  STUDENT          LOST             ACTIVE                   ║
+║  ADMIN            FOUND            MATCHED                  ║
+║                                   CLOSED                    ║
+║                                   ARCHIVED                  ║
+║                                                              ║
+║  <<enum>>         <<enum>>                                  ║
+║  MatchStatus      NotificationType                          ║
+║  ──────────       ───────────────                           ║
+║  SUGGESTED        NEW_MATCH                                 ║
+║  CONFIRMED        MESSAGE                                   ║
+║  REJECTED         POST_ACTIVITY                             ║
+║  RESOLVED         SYSTEM                                    ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║                    MODEL LAYER                              ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  <<abstract>>                                               ║
+║  User (implements Identifiable, Notifiable)                 ║
+║  ───────────────────────────────────────────────────────    ║
+║  # userId: int                                              ║
+║  # username: String                                         ║
+║  # passwordHash: String                                     ║
+║  # email: String                                            ║
+║  # fullName: String                                         ║
+║  # userType: UserType                                       ║
+║  # reputation: int                                          ║
+║  # isActive: boolean                                        ║
+║  # sessionToken: String                                     ║
+║  # createdAt: LocalDateTime                                 ║
+║  ───────────────────────────────────────────────────────    ║
+║  + User(username, password, email, fullName, type)          ║
+║  + getId(): int                                             ║
+║  + getUsername(): String                                    ║
+║  + getReputation(): int                                     ║
+║  + addReputation(points: int): void                         ║
+║  + removeReputation(points: int): void                      ║
+║  + isActive(): boolean                                      ║
+║  + abstract getDashboard(): String                          ║
+║  + abstract getWelcomeMessage(): String                     ║
+║  + onMatchFound(match): void                                ║
+║  + onMessageReceived(msg): void                             ║
+╚══════════════════════════════════════════════════════════════╝
+          ▲                       ▲
+          │ extends               │ extends
+          │                       │
+╔══════════════════╗    ╔══════════════════╗
+║  Student         ║    ║  Admin           ║
+║  ──────────────  ║    ║  ─────────────── ║
+║ -enrollmentNo    ║    ║ -adminCode:String║
+║ -department      ║    ║ ─────────────── ║
+║ -semester:int    ║    ║ +Admin(code)     ║
+║ -favorites:List  ║    ║ +getDashboard()  ║
+║ ──────────────   ║    ║ +getWelcomeMsg() ║
+║ +Student(...)    ║    ╚══════════════════╝
+║ +addFavorite()   ║
+║ +removeFavorite()║
+║ +getDashboard()  ║
+╚══════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║  <<abstract>>                                               ║
+║  Post (implements Identifiable, Searchable<Post>)           ║
+║  ───────────────────────────────────────────────────────    ║
+║  # postId: int                                              ║
+║  # user: User                                               ║
+║  # postType: PostType                                       ║
+║  # title: String                                            ║
+║  # description: String                                      ║
+║  # itemCategory: String                                     ║
+║  # itemColor: String                                        ║
+║  # itemBrand: String                                        ║
+║  # locationName: String                                     ║
+║  # locationLat: double                                      ║
+║  # locationLng: double                                      ║
+║  # dateOccurred: LocalDate                                  ║
+║  # keywords: Set<String>                                    ║
+║  # imagePath: String                                        ║
+║  # postStatus: PostStatus                                   ║
+║  # viewCount: int                                           ║
+║  # createdAt: LocalDateTime                                 ║
+║  ───────────────────────────────────────────────────────    ║
+║  + Post(title, desc, user, category, type, location, date)  ║
+║  + extractKeywords(): Set<String>                           ║
+║  + close(): void                                            ║
+║  + archive(): void                                          ║
+║  + markMatched(): void                                      ║
+║  + incrementViews(): void                                   ║
+║  + abstract match(other: Post): Match                       ║
+║  + search(keyword): List<Post>                              ║
+╚══════════════════════════════════════════════════════════════╝
+          ▲                       ▲
+          │ extends               │ extends
+          │                       │
+╔══════════════════════╗  ╔══════════════════════╗
+║  LostPost            ║  ║  FoundPost           ║
+║  ─────────────────── ║  ║  ─────────────────── ║
+║ -rewardAmount:BigDec ║  ║ -findDate:LocalDate  ║
+║ -timeRange:String    ║  ║ -finderNotes:String  ║
+║ -searchArea:String   ║  ║ ─────────────────── ║
+║ ─────────────────── ║  ║ +FoundPost(...)      ║
+║ +LostPost(...)       ║  ║ +match(Post):Match   ║
+║ +match(Post):Match   ║  ╚══════════════════════╝
+╚══════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║  Match (implements Identifiable, Exportable)                ║
+║  ───────────────────────────────────────────────────────    ║
+║  - matchId: int                                             ║
+║  - lostPost: LostPost                                       ║
+║  - foundPost: FoundPost                                     ║
+║  - matchScore: double                                       ║
+║  - matchReason: String                                      ║
+║  - algorithmVersion: String                                 ║
+║  - matchStatus: MatchStatus                                 ║
+║  - confirmedByUser1: boolean                                ║
+║  - confirmedByUser2: boolean                                ║
+║  - createdAt: LocalDateTime                                 ║
+║  - resolvedAt: LocalDateTime                                ║
+║  ───────────────────────────────────────────────────────    ║
+║  + Match(lostPost, foundPost, score, reason)                ║
+║  + confirmByUser(user: User): void                          ║
+║  + areBothConfirmed(): boolean                              ║
+║  + markResolved(): void                                     ║
+║  + exportToCSV(path: String): void    [FileWriter]          ║
+║  + exportToPDF(path: String): void    [FileOutputStream]    ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║  Notification (implements Identifiable)                     ║
+║  ───────────────────────────────────────────────────────    ║
+║  - notificationId: int                                      ║
+║  - recipient: User                                          ║
+║  - match: Match                                             ║
+║  - notifType: NotificationType                              ║
+║  - title: String                                            ║
+║  - message: String                                          ║
+║  - isRead: boolean                                          ║
+║  - actionUrl: String                                        ║
+║  - createdAt: LocalDateTime                                 ║
+║  - readAt: LocalDateTime                                    ║
+║  ───────────────────────────────────────────────────────    ║
+║  + markAsRead(): void                                       ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║  Message (implements Identifiable)                          ║
+║  ───────────────────────────────────────────────────────    ║
+║  - messageId: int                                           ║
+║  - match: Match                                             ║
+║  - sender: User                                             ║
+║  - receiver: User                                           ║
+║  - content: String                                          ║
+║  - isRead: boolean                                          ║
+║  - createdAt: LocalDateTime                                 ║
+║  - readAt: LocalDateTime                                    ║
+║  ───────────────────────────────────────────────────────    ║
+║  + markAsRead(): void                                       ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║                    REPOSITORY LAYER                         ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  <<abstract, generic>>                                      ║
+║  Repository<T>                                              ║
+║  ───────────────────────────────────────────────────────    ║
+║  # items: List<T>                                           ║
+║  ───────────────────────────────────────────────────────    ║
+║  + save(entity: T): void                                    ║
+║  + update(entity: T): void                                  ║
+║  + findById(id: int): Optional<T>                           ║
+║  + findAll(): List<T>                                       ║
+║  + delete(id: int): boolean                                 ║
+║  + filterBy(pred: Predicate<T>): List<T>  ← Lambda         ║
+║  + sortBy(comp: Comparator<T>): List<T>   ← Lambda         ║
+║  + count(): long                                            ║
+║          ▲ extended by                                      ║
+║  UserRepository<User>   PostRepository<Post>               ║
+║  MatchRepository<Match> NotifRepository<Notification>       ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║                    ALGORITHM LAYER                          ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  MatchingAlgorithm (implements Matchable<Post, Double>)     ║
+║  ───────────────────────────────────────────────────────    ║
+║  - KEYWORD_WEIGHT  = 0.35                                   ║
+║  - CATEGORY_WEIGHT = 0.25                                   ║
+║  - LOCATION_WEIGHT = 0.20                                   ║
+║  - COLOR_WEIGHT    = 0.15                                   ║
+║  - TIME_WEIGHT     = 0.05                                   ║
+║  - MIN_THRESHOLD   = 65.0                                   ║
+║  - EARTH_RADIUS_KM = 6371.0                                 ║
+║  - MAX_DISTANCE_KM = 5.0                                    ║
+║  - MAX_DAYS        = 30                                     ║
+║  ───────────────────────────────────────────────────────    ║
+║  + calculateSimilarity(p1, p2): Double    ← main method     ║
+║  + isValidMatch(score): boolean                             ║
+║  + levenshteinDistance(s1, s2): int                         ║
+║  + haversineDistance(lat1,lng1,lat2,lng2): double           ║
+║  + calculateColorSimilarity(c1, c2): double                 ║
+║  + calculateTimeProximity(d1, d2): double                   ║
+║  + extractKeywords(text): Set<String>                       ║
+║  - buildMatchReason(scores): String                         ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║                    THREADING LAYER                          ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  MatchingEngine (implements Runnable)                       ║
+║  ───────────────────────────────────────────────────────    ║
+║  - algorithm: MatchingAlgorithm                             ║
+║  - postRepository: PostRepository                           ║
+║  - matchRepository: MatchRepository                         ║
+║  - matchQueue: ConcurrentLinkedQueue<Post>  ← thread-safe  ║
+║  - listeners: List<MatchingListener>                        ║
+║  - volatile running: boolean                                ║
+║  - volatile pollIntervalMs: long                            ║
+║  - engineThread: Thread                     ← daemon        ║
+║  ───────────────────────────────────────────────────────    ║
+║  + start(): void                                            ║
+║  + stop(): void                                             ║
+║  + run(): void                              ← main loop     ║
+║  + addToMatchQueue(post: Post): void                        ║
+║  + getQueueSize(): int                                      ║
+║  + addMatchingListener(l): void                             ║
+║  + removeMatchingListener(l): void                          ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║                    SERVICE LAYER                            ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  AuthService          PostService                           ║
+║  ────────────         ────────────                          ║
+║  -userRepository      -postRepository                       ║
+║  -activeSessions      -matchingEngine                       ║
+║  +login()             +createPost()                         ║
+║  +register()          +getPostById()                        ║
+║  +logout()            +searchPosts()                        ║
+║  +verifySession()     +getByCategory()                      ║
+║  +hashPassword()      +getByLocation()                      ║
+║                       +closePost()                          ║
+║  MatchService         NotificationService                   ║
+║  ────────────         ──────────────────                    ║
+║  -matchRepository     -notifRepository                      ║
+║  -postRepository      -messageRepository                    ║
+║  -notifService        -listeners:List<Notifiable>           ║
+║  -algorithm           +createNotification()                 ║
+║  +getMatchesForPost() +getUnreadNotifs()                    ║
+║  +confirmMatch()      +getUnreadCount()                     ║
+║  +rejectMatch()       +markAsRead()                         ║
+║  +resolveMatch()      +sendMessage()                        ║
+║  +exportMatches()     +getConversation()                    ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║                    EXCEPTION HIERARCHY                      ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  Exception                                                  ║
+║  └── LostFoundSystemException (checked, code: 2000)         ║
+║      ├── PostNotFoundException        (code: 2001)          ║
+║      ├── InvalidMatchException        (code: 2002)          ║
+║      ├── DuplicatePostException       (code: 2003)          ║
+║      ├── InvalidLoginException        (code: 2004)          ║
+║      ├── UserNotFoundException        (code: 2005)          ║
+║      └── MatchingEngineException      (code: 2006)          ║
+╚══════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════╗
+║                    GUI LAYER (Swing)                        ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  JFrame                                                     ║
+║  ├── LoginFrame                                             ║
+║  │   └── Opens → StudentDashboard / AdminDashboard          ║
+║  ├── StudentDashboard                                       ║
+║  │   ├── MyPostsPanel  → CreatePostFrame                    ║
+║  │   ├── BrowsePanel   → PostDetailFrame                    ║
+║  │   ├── MatchesPanel  → MatchesFrame                       ║
+║  │   └── MessagesPanel → MessagingFrame                     ║
+║  └── AdminDashboard                                         ║
+║      ├── StatsPanel                                         ║
+║      └── UserManagementPanel                                ║
+╚══════════════════════════════════════════════════════════════╝
+
+RELATIONSHIPS SUMMARY:
+───────────────────────────────────────────────────────────────
+User        1──────n    Post        (one user, many posts)
+Post        1──────n    Match       (one post can have many matches)
+Match       1──────n    Notification
+Match       1──────n    Message
+User        1──────n    Notification
+User        1──────n    Message
+LostPost    1──────1    Post        (extends via lost_posts table)
+FoundPost   1──────1    Post        (extends via found_posts table)
+Student     1──────1    User        (extends via students table)
+Admin       1──────1    User        (extends via admins table)
+Repository<T>   aggregates    DAO
+MatchingEngine  uses          MatchingAlgorithm
+MatchingEngine  notifies      List<MatchingListener>
